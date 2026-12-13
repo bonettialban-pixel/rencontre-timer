@@ -3,239 +3,1073 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rencontre Timer</title>
+    <meta name="theme-color" content="#F7F5F0">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <link rel="apple-touch-icon" href="/icon.svg">
+    <title>Rencontre Timer · 15 min pour se retrouver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="/socket.io/socket.io.js"></script>
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-dark: #1d4ed8;
-            --bg: #f8fafc;
-            --card: #ffffff;
-            --text: #1e293b;
-            --muted: #64748b;
-            --accent: #10b981;
+            --bg: #F7F5F0;
+            --card: #FFFFFF;
+            --input-bg: #EFECE6;
+            --ink: #1E293B;
+            --muted: #64748B;
+            --terracotta: #F97316;
+            --terracotta-shadow: #C2410C;
+            --sage: #86EFAC;
+            --sage-shadow: #22C55E;
+            --amber: #FDE68A;
+            --amber-border: #F59E0B;
+            --danger: #DC2626;
         }
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
         body {
             background-color: var(--bg);
-            color: var(--text);
+            color: var(--ink);
             margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
             min-height: 100vh;
-            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
         }
-        .app-container {
-            background: var(--card);
+
+        body::before {
+            content: "";
+            position: fixed;
+            bottom: -120px;
+            left: -80px;
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(134, 239, 172, 0.25) 0%, rgba(134, 239, 172, 0) 70%);
+            z-index: -1;
+            pointer-events: none;
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            bottom: -100px;
+            right: -80px;
+            width: 360px;
+            height: 360px;
+            background: radial-gradient(circle, rgba(249, 115, 22, 0.16) 0%, rgba(249, 115, 22, 0) 70%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .font-display {
+            font-family: 'Fredoka', cursive, sans-serif;
+        }
+
+        /* HEADER */
+        header {
             width: 100%;
-            max-width: 420px;
-            border-radius: 24px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-            padding: 26px 22px;
-            text-align: center;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        .badge {
-            display: inline-block;
-            background: #eff6ff;
-            color: var(--primary);
-            font-size: 12px;
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink);
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: var(--terracotta);
+            box-shadow: 0 3px 0 var(--terracotta-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .brand-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 21px;
             font-weight: 700;
-            padding: 6px 12px;
+            letter-spacing: -0.3px;
+        }
+
+        .header-pills {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .pill-online {
+            background: #FFFFFF;
+            border: 1.5px solid #E5E0D8;
             border-radius: 99px;
-            margin-bottom: 10px;
-        }
-        h1 { font-size: 23px; margin: 0 0 8px; }
-        p { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 20px; }
-        .form-group { text-align: left; margin-bottom: 15px; }
-        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            font-size: 15px;
-        }
-        .duration-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .dur-btn {
-            padding: 10px 6px;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            background: #fff;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        .dur-btn.active {
-            border-color: var(--primary);
-            background: #eff6ff;
-            color: var(--primary);
-        }
-        .btn-main {
-            width: 100%;
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 14px;
-            border-radius: 14px;
-            font-size: 15px;
+            padding: 7px 14px;
+            font-size: 13px;
             font-weight: 700;
-            cursor: pointer;
-            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
         }
-        .btn-secondary {
-            width: 100%;
-            background: #e2e8f0;
-            color: var(--text);
-            border: none;
-            padding: 11px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 8px;
-        }
-        .hidden { display: none; }
-        .radar {
-            width: 76px; height: 76px;
+
+        .dot-live {
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
-            background: #dbeafe;
-            margin: 18px auto;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 28px;
-            animation: pulse 1.5s infinite;
+            background: #22C55E;
+            display: inline-block;
         }
-        @keyframes pulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5); }
-            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(37, 99, 235, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-        }
-        .info-box {
-            background: #f1f5f9;
-            padding: 14px;
-            border-radius: 14px;
-            text-align: left;
-            margin-bottom: 14px;
-            font-size: 13.5px;
-            line-height: 1.5;
-        }
-        .color-banner {
-            color: white;
-            padding: 10px;
-            border-radius: 10px;
+
+        .pill-day {
+            background: var(--amber);
+            border: 1.5px solid var(--amber-border);
+            border-radius: 99px;
+            padding: 7px 14px;
+            font-size: 13px;
             font-weight: 700;
-            margin-bottom: 12px;
-            font-size: 13px;
+            color: var(--ink);
         }
-        .chat-box {
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            height: 110px;
-            overflow-y: auto;
-            padding: 8px;
+
+        .btn-install-pill {
+            background: var(--ink);
+            color: #fff;
+            border: none;
+            border-radius: 99px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* LAYOUT 2 COLONNES */
+        .main-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            margin: auto;
+            padding: 16px 24px 40px;
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            gap: 44px;
+            align-items: center;
+        }
+
+        @media (max-width: 880px) {
+            .main-wrapper {
+                grid-template-columns: 1fr;
+                gap: 28px;
+                padding-top: 8px;
+            }
+            .hero-side {
+                text-align: center;
+            }
+            .rdv-pill-box {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .scene-cards-grid {
+                justify-content: center;
+            }
+        }
+
+        .hero-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(38px, 5vw, 56px);
+            line-height: 1.08;
+            font-weight: 700;
+            margin: 0 0 16px;
+            color: var(--ink);
+            letter-spacing: -0.5px;
+        }
+
+        .sticker-highlight {
+            display: inline-block;
+            background: var(--terracotta);
+            color: #FFFFFF;
+            padding: 2px 18px 6px;
+            border-radius: 18px;
+            transform: rotate(-2deg);
+            box-shadow: 0 5px 0 var(--terracotta-shadow);
+            margin-top: 4px;
+        }
+
+        .hero-subtitle {
+            font-size: 16px;
+            line-height: 1.55;
+            color: var(--muted);
+            font-weight: 500;
+            margin: 0 0 20px;
+            max-width: 470px;
+        }
+
+        /* CARTE RENDEZ-VOUS COLLECTIF */
+        .rdv-pill-box {
+            background: #FFFFFF;
+            border: 2px solid #E5E0D8;
+            border-radius: 20px;
+            padding: 13px 16px;
+            margin-bottom: 24px;
+            max-width: 460px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .rdv-pill-box.is-live {
+            background: #F0FDF4;
+            border-color: var(--sage-shadow);
+        }
+
+        .rdv-info-text {
             text-align: left;
-            font-size: 13px;
-            background: #f8fafc;
+        }
+
+        .rdv-tag {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--terracotta-shadow);
+            letter-spacing: 0.4px;
+        }
+
+        .rdv-pill-box.is-live .rdv-tag {
+            color: #15803D;
+        }
+
+        .rdv-clock {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 2px 0;
+        }
+
+        .rdv-sub-small {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .btn-rappel {
+            background: var(--input-bg);
+            color: var(--ink);
+            border: none;
+            border-radius: 12px;
+            padding: 9px 13px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-rappel:hover {
+            background: #E2DDD4;
+        }
+
+        /* 3 CARTES VISUELLES : CAFÉ, BALADE, TABLE DE RESTAURANT */
+        .scene-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            max-width: 480px;
+        }
+
+        .scene-card {
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 8px;
+            border: 1.5px solid #E5E0D8;
+            box-shadow: 0 8px 20px rgba(30, 41, 59, 0.06);
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .scene-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--terracotta);
+        }
+
+        .scene-card svg {
+            width: 100%;
+            height: 92px;
+            border-radius: 14px;
+            display: block;
             margin-bottom: 8px;
         }
-        .chat-input-row { display: flex; gap: 6px; margin-bottom: 12px; }
-        .chat-input-row input { padding: 9px; font-size: 13px; }
-        .chat-input-row button {
-            background: var(--primary); color: white; border: none;
-            border-radius: 10px; padding: 0 14px; font-weight: 600; cursor: pointer;
+
+        .scene-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink);
         }
-        .timer-display {
-            font-size: 46px;
+
+        .scene-time {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--terracotta-shadow);
+            margin-top: 2px;
+        }
+
+        /* CARTE INTERACTIVE DE DROITE */
+        .app-card {
+            background: var(--card);
+            border-radius: 30px;
+            padding: 28px 26px;
+            box-shadow: 0 18px 45px rgba(30, 41, 59, 0.08);
+            border: 1.5px solid #EAE6DF;
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 7px;
+        }
+
+        .soft-input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 2px solid transparent;
+            border-radius: 14px;
+            padding: 13px 15px;
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--ink);
+            transition: all 0.2s;
+        }
+
+        .soft-input::placeholder {
+            color: #94A3B8;
+            font-weight: 500;
+        }
+
+        .soft-input:focus {
+            outline: none;
+            background: #FFFFFF;
+            border-color: var(--terracotta);
+        }
+
+        /* SÉLECTEUR D'ACTIVITÉ & DURÉE */
+        .duration-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .dur-btn {
+            background: var(--input-bg);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 11px 6px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .dur-btn small {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .dur-btn.active {
+            background: var(--sage);
+            box-shadow: 0 4px 0 var(--sage-shadow);
+            color: var(--ink);
+        }
+
+        .dur-btn.active small {
+            color: var(--ink);
+            opacity: 0.9;
+        }
+
+        .active-cities-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .city-chip {
+            background: #FFF;
+            border: 1.5px solid #E2DDD4;
+            border-radius: 99px;
+            padding: 4px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        .city-chip:hover {
+            border-color: var(--terracotta);
+            background: #FFF7ED;
+        }
+
+        .amber-rule-box {
+            background: var(--amber);
+            border-radius: 14px;
+            padding: 11px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 14px;
+        }
+
+        .charte-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            text-align: left;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 16px;
+            cursor: pointer;
+        }
+
+        .charte-label input {
+            margin-top: 2px;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--terracotta);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        /* BOUTON PRINCIPAL TERRACOTTA 3D */
+        .btn-cta-3d {
+            width: 100%;
+            background: var(--terracotta);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 20px;
+            padding: 15px 20px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 0 var(--terracotta-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-cta-3d:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 7px 0 var(--terracotta-shadow);
+        }
+
+        .btn-cta-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--terracotta-shadow);
+        }
+
+        .btn-cta-3d:disabled {
+            background: #CBD5E1;
+            box-shadow: 0 5px 0 #94A3B8;
+            cursor: not-allowed;
+        }
+
+        .arrow-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            color: var(--terracotta-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
             font-weight: 800;
+        }
+
+        .btn-sage-3d {
+            width: 100%;
+            background: var(--sage);
+            color: var(--ink);
+            border: none;
+            border-radius: 18px;
+            padding: 14px 18px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 0 var(--sage-shadow);
+            margin-top: 8px;
+        }
+
+        .btn-soft {
+            width: 100%;
+            background: var(--input-bg);
+            color: var(--ink);
+            border: none;
+            border-radius: 14px;
+            padding: 12px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-danger-text {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 14px;
+            text-decoration: underline;
+        }
+
+        .hidden { display: none !important; }
+
+        .badge {
+            display: inline-block;
+            background: #FFF7ED;
+            color: var(--terracotta-shadow);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 99px;
+        }
+
+        .radar-bubble {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            background: var(--sage);
+            margin: 18px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            box-shadow: 0 6px 0 var(--sage-shadow);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.96); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(0.96); }
+        }
+
+        .signal-banner {
+            color: #FFFFFF;
+            padding: 11px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 13.5px;
+            margin-bottom: 12px;
+        }
+
+        .rdv-details {
+            background: var(--input-bg);
+            border-radius: 16px;
+            padding: 14px;
+            text-align: left;
+            font-size: 13.5px;
+            line-height: 1.55;
+            margin-bottom: 12px;
+        }
+
+        .chat-box {
+            background: #F7F5F0;
+            border: 1.5px solid #E5E0D8;
+            border-radius: 14px;
+            height: 105px;
+            overflow-y: auto;
+            padding: 10px;
+            text-align: left;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .chat-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .chat-row input {
+            padding: 10px 12px;
+            font-size: 13.5px;
+        }
+
+        .chat-row button {
+            background: var(--ink);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 0 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .timer-big {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 54px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 14px 0;
             font-variant-numeric: tabular-nums;
-            color: var(--primary);
-            margin: 18px 0;
+        }
+
+        .alert-2min {
+            background: var(--amber);
+            border: 1.5px solid var(--amber-border);
+            border-radius: 14px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .night-notice {
+            background: var(--ink);
+            color: #fff;
+            border-radius: 14px;
+            padding: 12px;
+            font-size: 12.5px;
+            margin-bottom: 14px;
+            line-height: 1.45;
         }
     </style>
 </head>
 <body>
 
-<div class="app-container">
-    <div id="screen-1">
-        <span class="badge">Anonyme · Temps réel</span>
-        <h1>Rencontre Timer</h1>
-        <p>Partagez un moment simple près de chez vous. Quand le chrono sonne, chacun est libre.</p>
-
-        <div class="form-group">
-            <label>Votre ville ou quartier *</label>
-            <input type="text" id="city" placeholder="Ex : Châtillon, Lyon 3, Bordeaux...">
-        </div>
-
-        <div class="form-group">
-            <label>Lieu public suggéré (facultatif)</label>
-            <input type="text" id="spot" placeholder="Ex : Devant la mairie, Entrée du parc...">
-        </div>
-
-        <div class="form-group">
-            <label>Durée de la pause</label>
-            <div class="duration-grid">
-                <button type="button" class="dur-btn active" onclick="selectDuration(15, this)">15 min<br><small>Café</small></button>
-                <button type="button" class="dur-btn" onclick="selectDuration(30, this)">30 min<br><small>Balade</small></button>
-                <button type="button" class="dur-btn" onclick="selectDuration(45, this)">45 min<br><small>Papote</small></button>
+    <!-- EN-TÊTE -->
+    <header>
+        <a href="/" class="brand">
+            <div class="brand-logo">⏱️</div>
+            <span class="brand-name">rencontre timer</span>
+        </a>
+        <div class="header-pills">
+            <div class="pill-online">
+                <span class="dot-live"></span>
+                <span id="online-label">1 en ligne</span>
             </div>
+            <div class="pill-day">☀️ De jour (8h - 20h)</div>
+            <button id="install-app-btn" class="btn-install-pill hidden" onclick="installPWA()">📲 Installer</button>
         </div>
+    </header>
 
-        <button class="btn-main" onclick="startSearch()">Lancer le radar</button>
-    </div>
+    <!-- CONTENU PRINCIPAL EN 2 COLONNES -->
+    <main class="main-wrapper">
 
-    <div id="screen-2" class="hidden">
-        <span class="badge">Recherche en direct</span>
-        <h1>Radar actif…</h1>
-        <div class="radar">📡</div>
-        <p id="search-status">Recherche d'une personne disponible dans votre secteur…</p>
-        <button class="btn-secondary" onclick="cancelSearch()">Annuler</button>
-    </div>
+        <!-- COLONNE GAUCHE : TITRE, RDV ET 3 SCÈNES ILLUSTRÉES -->
+        <section class="hero-side">
+            <h1 class="hero-title">
+                Une pause.<br>
+                Puis <span class="sticker-highlight">choisissez.</span>
+            </h1>
+            <p class="hero-subtitle">
+                Un voisin anonyme près de chez vous. Un café express, une balade au parc ou une table de restaurant en journée. À la fin du chrono, chacun est libre.
+            </p>
 
-    <div id="screen-3" class="hidden">
-        <div id="color-signal" class="color-banner">Écran signal</div>
-        <div class="info-box">
-            <strong>👤 Binôme :</strong> <span id="rdv-partner"></span> (Vous : <span id="rdv-me"></span>)<br>
-            <strong>📍 Lieu :</strong> <span id="rdv-lieu"></span><br>
-            <strong>🔑 Mot de passe :</strong> <em id="rdv-mdp"></em> · <strong>⏱️ <span id="rdv-duree"></span> min</strong>
-        </div>
+            <!-- COMPTE À REBOURS DES RENDEZ-VOUS SUR LE SITE -->
+            <div id="rdv-card" class="rdv-pill-box">
+                <div class="rdv-info-text">
+                    <div id="rdv-card-label" class="rdv-tag">Prochain RDV sur le site</div>
+                    <div id="rdv-card-timer" class="rdv-clock">--:--:--</div>
+                    <div id="rdv-card-sub" class="rdv-sub-small">Tout le monde se connecte à 12h30 et 17h30</div>
+                </div>
+                <button type="button" class="btn-rappel" onclick="addCalendarReminder()">🔔 Rappel</button>
+            </div>
 
-        <div class="chat-box" id="chat-box"></div>
-        <div class="chat-input-row">
-            <input type="text" id="chat-input" placeholder="Ex : J'arrive dans 3 min, manteau bleu..." onkeypress="if(event.key==='Enter') sendChat()">
-            <button onclick="sendChat()">OK</button>
-        </div>
+            <!-- 3 IMAGES ILLUSTRÉES : CAFÉ, BALADE, TABLE DE RESTAURANT -->
+            <div class="scene-cards-grid">
+                <!-- CARTE 1 : UN CAFÉ (15 min) -->
+                <div class="scene-card" onclick="pickPreset(15, 'Devant un café du quartier')">
+                    <svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="160" height="110" fill="#FFEDD5"/>
+                        <ellipse cx="80" cy="88" rx="46" ry="10" fill="#FED7AA"/>
+                        <!-- Vapeur -->
+                        <path d="M68 34 Q63 24 68 16" stroke="#F97316" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M80 30 Q75 20 80 12" stroke="#F97316" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M92 34 Q87 24 92 16" stroke="#F97316" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <!-- Anse -->
+                        <path d="M106 50 C122 50, 122 72, 106 72" stroke="#EA580C" stroke-width="7" fill="none" stroke-linecap="round"/>
+                        <!-- Tasse -->
+                        <path d="M52 44 H108 V66 C108 82, 52 82, 52 66 Z" fill="#FFFFFF" stroke="#EA580C" stroke-width="3"/>
+                        <ellipse cx="80" cy="44" rx="28" ry="6" fill="#78350F"/>
+                    </svg>
+                    <div class="scene-title">Un café</div>
+                    <div class="scene-time">15 min</div>
+                </div>
 
-        <button class="btn-main" onclick="triggerTimer()">Sur place · Lancer le Timer</button>
-        <button class="btn-secondary" onclick="leaveRoom()">Annuler le rendez-vous</button>
-    </div>
+                <!-- CARTE 2 : UNE BALADE (30 min) -->
+                <div class="scene-card" onclick="pickPreset(30, 'Entrée du parc')">
+                    <svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="160" height="110" fill="#DCFCE7"/>
+                        <!-- Soleil -->
+                        <circle cx="128" cy="26" r="13" fill="#FBBF24"/>
+                        <!-- Collines et sentier -->
+                        <path d="M0 75 Q45 55 95 75 T160 70 V110 H0 Z" fill="#86EFAC"/>
+                        <path d="M62 110 Q75 85 95 72 L106 74 Q88 90 84 110 Z" fill="#FEF3C7"/>
+                        <!-- Arbres -->
+                        <rect x="34" y="54" width="6" height="22" rx="3" fill="#92400E"/>
+                        <circle cx="37" cy="45" r="16" fill="#22C55E"/>
+                        <rect x="114" y="58" width="5" height="18" rx="2.5" fill="#92400E"/>
+                        <circle cx="116" cy="49" r="13" fill="#16A34A"/>
+                    </svg>
+                    <div class="scene-title">Une balade</div>
+                    <div class="scene-time">30 min</div>
+                </div>
 
-    <div id="screen-4" class="hidden">
-        <span class="badge">Chrono synchronisé</span>
-        <h1>Profitez du moment</h1>
-        <div class="timer-display" id="countdown">15:00</div>
-        <p>À la fin du décompte, chacun choisit secrètement de rester en contact ou de partir.</p>
-        <button class="btn-secondary" onclick="forceEndTimer()">Terminer maintenant</button>
-    </div>
+                <!-- CARTE 3 : TABLE DE RESTAURANT (45 min) -->
+                <div class="scene-card" onclick="pickPreset(45, 'En terrasse ou brasserie')">
+                    <svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="160" height="110" fill="#FEF3C7"/>
+                        <!-- Chaises gauche et droite -->
+                        <path d="M24 46 V88 M24 68 H42 V88" stroke="#B45309" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <path d="M136 46 V88 M136 68 H118 V88" stroke="#B45309" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        <!-- Pied et plateau de table -->
+                        <rect x="77" y="64" width="6" height="26" fill="#92400E"/>
+                        <rect x="60" y="88" width="40" height="5" rx="2.5" fill="#92400E"/>
+                        <rect x="38" y="60" width="84" height="7" rx="3.5" fill="#EA580C"/>
+                        <!-- Assiettes & carafe -->
+                        <ellipse cx="56" cy="58" rx="11" ry="3" fill="#FFFFFF"/>
+                        <ellipse cx="104" cy="58" rx="11" ry="3" fill="#FFFFFF"/>
+                        <path d="M76 42 H84 L86 58 H74 Z" fill="#38BDF8"/>
+                    </svg>
+                    <div class="scene-title">Au restaurant</div>
+                    <div class="scene-time">45 min</div>
+                </div>
+            </div>
+        </section>
 
-    <div id="screen-5" class="hidden">
-        <span class="badge">Temps écoulé !</span>
-        <h1>Merci pour cette pause</h1>
-        <p>Votre contact ne sera révélé que si vous validez tous les deux.</p>
-        <div id="contact-form">
-            <input type="text" id="my-contact" placeholder="Votre Discord, Insta ou téléphone..." style="margin-bottom:8px;">
-            <button class="btn-main" style="background: var(--accent);" onclick="sendContact()">🤝 Rester en contact</button>
-        </div>
-        <div id="contact-result" class="info-box hidden" style="background:#dcfce7; color:#15803d; font-weight:600;"></div>
-        <button class="btn-secondary" onclick="resetApp()">👋 Partir tranquillement</button>
-    </div>
-</div>
+        <!-- COLONNE DROITE : CARTE INTERACTIVE -->
+        <section class="app-card">
+
+            <!-- ÉCRAN 1 : FORMULAIRE D'ACCUEIL -->
+            <div id="screen-1">
+                <div id="night-warning" class="night-notice hidden">
+                    🌙 <strong>Le radar dort la nuit !</strong><br>
+                    Pour la sécurité de tous, les rencontres ouvrent uniquement de jour (<strong>8h00 à 20h00</strong>).
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Votre ville ou quartier *</label>
+                    <input type="text" id="city" class="soft-input" placeholder="Ex : Châtillon, Lyon 3, Bordeaux...">
+                    <div id="active-cities-list" class="active-cities-bar"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Format & durée de la pause</label>
+                    <div class="duration-grid">
+                        <button type="button" id="btn-dur-15" class="dur-btn active" onclick="selectDuration(15, this)">15 min<small>☕ Café</small></button>
+                        <button type="button" id="btn-dur-30" class="dur-btn" onclick="selectDuration(30, this)">30 min<small>🌳 Balade</small></button>
+                        <button type="button" id="btn-dur-45" class="dur-btn" onclick="selectDuration(45, this)">45 min<small>🍽️ Resto</small></button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Point de rendez-vous public (facultatif)</label>
+                    <input type="text" id="spot" class="soft-input" placeholder="Ex : Devant la mairie, Entrée du parc...">
+                </div>
+
+                <div class="amber-rule-box">
+                    <span>🤝</span>
+                    <span>Contacts partagés à la fin — uniquement si vous cliquez tous les deux.</span>
+                </div>
+
+                <label class="charte-label">
+                    <input type="checkbox" id="adult-check">
+                    <span>J'ai <strong>18 ans ou plus</strong> et j'accepte la charte de bienveillance (lieu public de jour uniquement).</span>
+                </label>
+
+                <button id="btn-launch" class="btn-cta-3d" onclick="startSearch()">
+                    <span>Trouver un voisin</span>
+                    <span class="arrow-circle">→</span>
+                </button>
+            </div>
+
+            <!-- ÉCRAN 2 : RECHERCHE EN COURS -->
+            <div id="screen-2" class="hidden">
+                <span class="badge">Radar actif</span>
+                <h2 class="font-display" style="margin:10px 0 6px;">Recherche en direct…</h2>
+                <div class="radar-bubble">📡</div>
+                <p id="search-status">Recherche d'une personne disponible autour de vous…</p>
+                <button class="btn-sage-3d" onclick="shareInvite()">📲 Inviter un voisin (copier le lien)</button>
+                <button class="btn-soft" onclick="cancelSearch()">Annuler la recherche</button>
+            </div>
+
+            <!-- ÉCRAN 3 : BINÔME TROUVÉ + MINI CHAT -->
+            <div id="screen-3" class="hidden">
+                <div id="color-signal" class="signal-banner">Écran signal</div>
+                <div class="rdv-details">
+                    <strong>👤 Binôme :</strong> <span id="rdv-partner"></span> (Vous : <span id="rdv-me"></span>)<br>
+                    <strong>📍 Lieu :</strong> <span id="rdv-lieu"></span><br>
+                    <strong>🔑 Mot de passe :</strong> <em id="rdv-mdp"></em> · <strong>⏱️ <span id="rdv-duree"></span> min</strong>
+                </div>
+
+                <div class="chat-box" id="chat-box"></div>
+                <div class="chat-row">
+                    <input type="text" id="chat-input" class="soft-input" placeholder="Ex : J'arrive dans 3 min, manteau bleu..." onkeypress="if(event.key==='Enter') sendChat()">
+                    <button onclick="sendChat()">OK</button>
+                </div>
+
+                <button class="btn-cta-3d" onclick="triggerTimer()">
+                    <span>Lancer le Timer</span>
+                    <span class="arrow-circle">⏱️</span>
+                </button>
+                <button class="btn-soft" onclick="leaveRoom()">Annuler le rendez-vous</button>
+                <button class="btn-danger-text" onclick="reportAndBlock()">🛡️ Signaler / Bloquer cette personne</button>
+            </div>
+
+            <!-- ÉCRAN 4 : CHRONO EN DIRECT -->
+            <div id="screen-4" class="hidden">
+                <span class="badge">Chrono synchronisé</span>
+                <h2 class="font-display" style="margin:10px 0 0;">Profitez du moment</h2>
+                <div class="timer-big" id="countdown">15:00</div>
+                <div id="alert-2min" class="alert-2min hidden">
+                    🔔 Plus que 2 minutes ! Préparez-vous à conclure en douceur.
+                </div>
+                <p>Une alerte douce sonnera 2 minutes avant la fin du décompte.</p>
+                <button class="btn-soft" onclick="forceEndTimer()">Terminer maintenant</button>
+            </div>
+
+            <!-- ÉCRAN 5 : FIN DU TIMER -->
+            <div id="screen-5" class="hidden">
+                <span class="badge">Temps écoulé !</span>
+                <h2 class="font-display" style="margin:10px 0 6px;">Alors, on garde contact ?</h2>
+                <p>Votre identifiant n'est révélé que si vous validez tous les deux.</p>
+                <div id="contact-form">
+                    <input type="text" id="my-contact" class="soft-input" placeholder="Votre Discord, Insta ou téléphone..." style="margin-bottom:10px;">
+                    <button class="btn-sage-3d" onclick="sendContact()">🤝 Rester en contact</button>
+                </div>
+                <div id="contact-result" class="rdv-details hidden" style="background:#ECFDF5; color:#065F46; font-weight:700;"></div>
+                <button class="btn-soft" onclick="resetApp()">👋 Partir tranquillement</button>
+                <button class="btn-danger-text" onclick="reportAndBlock()">🛡️ Signaler / Bloquer ce binôme</button>
+            </div>
+
+        </section>
+    </main>
 
 <script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('install-app-btn').classList.remove('hidden');
+    });
+
+    function installPWA() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(() => {
+                deferredPrompt = null;
+                document.getElementById('install-app-btn').classList.add('hidden');
+            });
+        }
+    }
+
+    function pickPreset(mins, defaultSpot) {
+        const btn = document.getElementById('btn-dur-' + mins);
+        if (btn) selectDuration(mins, btn);
+        const spotInput = document.getElementById('spot');
+        if (!spotInput.value.trim()) {
+            spotInput.value = defaultSpot;
+        }
+    }
+
+    function updateNextSiteRdv() {
+        const now = new Date();
+        const parisNow = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+        const totalMins = parisNow.getHours() * 60 + parisNow.getMinutes();
+
+        const card = document.getElementById('rdv-card');
+        const label = document.getElementById('rdv-card-label');
+        const timerEl = document.getElementById('rdv-card-timer');
+        const subEl = document.getElementById('rdv-card-sub');
+
+        const isLunchRdv = totalMins >= (12 * 60 + 25) && totalMins <= (13 * 60 + 15);
+        const isEveningRdv = totalMins >= (17 * 60 + 25) && totalMins <= (18 * 60 + 30);
+
+        if (isLunchRdv || isEveningRdv) {
+            card.classList.add('is-live');
+            label.innerText = "🟢 RENDEZ-VOUS EN COURS !";
+            timerEl.innerText = "C'est maintenant";
+            subEl.innerText = "Les voisins se connectent en ce moment.";
+            return;
+        }
+
+        card.classList.remove('is-live');
+        let target = new Date(parisNow);
+        let nextLabel = "";
+
+        if (totalMins < 12 * 60 + 30) {
+            target.setHours(12, 30, 0, 0);
+            nextLabel = "Prochain RDV sur le site : 12h30";
+        } else if (totalMins < 17 * 60 + 30) {
+            target.setHours(17, 30, 0, 0);
+            nextLabel = "Prochain RDV sur le site : 17h30";
+        } else {
+            target.setDate(target.getDate() + 1);
+            target.setHours(12, 30, 0, 0);
+            nextLabel = "Prochain RDV : demain à 12h30";
+        }
+
+        const diffSec = Math.max(0, Math.floor((target - parisNow) / 1000));
+        const h = Math.floor(diffSec / 3600);
+        const m = Math.floor((diffSec % 3600) / 60);
+        const s = diffSec % 60;
+
+        label.innerText = nextLabel;
+        timerEl.innerText = `Dans ${h}h ${m < 10 ? '0' : ''}${m}m ${s < 10 ? '0' : ''}${s}s`;
+        subEl.innerText = "Tout le monde se connecte à 12h30 et 17h30";
+    }
+    setInterval(updateNextSiteRdv, 1000);
+    updateNextSiteRdv();
+
+    function addCalendarReminder() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const startHour = now.getHours() < 12 ? "123000" : "173000";
+        const endHour = now.getHours() < 12 ? "124500" : "174500";
+
+        const icsContent = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "BEGIN:VEVENT",
+            `DTSTART:${year}${month}${day}T${startHour}`,
+            `DTEND:${year}${month}${day}T${endHour}`,
+            "RRULE:FREQ=DAILY",
+            "SUMMARY:Rendez-vous Rencontre Timer",
+            `DESCRIPTION:Connectez-vous sur ${window.location.href} pour une pause amicale près de chez vous !`,
+            `URL:${window.location.href}`,
+            "END:VEVENT",
+            "END:VCALENDAR"
+        ].join("\r\n");
+
+        const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "rendez-vous-rencontre-timer.ics";
+        link.click();
+    }
+
+    function playGentleChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            const notes = [523.25, 659.25];
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.25);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.25);
+                gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.25 + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.9);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + i * 0.25);
+                osc.stop(ctx.currentTime + i * 0.25 + 0.95);
+            });
+        } catch (e) {}
+        if (navigator.vibrate) {
+            navigator.vibrate([250, 150, 250]);
+        }
+    }
+
     const socket = io();
     let selectedMinutes = 15;
+    let currentCity = "";
     let currentRoom = null;
     let myPseudo = "";
     let timerInterval = null;
+    let isDaytime = true;
+    let warnedTwoMin = false;
+
+    socket.on('stats_update', ({ onlineCount, activeCities, isDaytime: dayFlag }) => {
+        isDaytime = dayFlag;
+        document.getElementById('online-label').innerText =
+            onlineCount > 1 ? `${onlineCount} en ligne` : `1 en ligne`;
+
+        const nightBanner = document.getElementById('night-warning');
+        const btnLaunch = document.getElementById('btn-launch');
+        if (!isDaytime) {
+            nightBanner.classList.remove('hidden');
+            btnLaunch.disabled = true;
+            btnLaunch.innerHTML = `<span>Fermé la nuit (8h - 20h)</span><span class="arrow-circle">🌙</span>`;
+        } else {
+            nightBanner.classList.add('hidden');
+            btnLaunch.disabled = false;
+            btnLaunch.innerHTML = `<span>Trouver un voisin</span><span class="arrow-circle">→</span>`;
+        }
+
+        const listEl = document.getElementById('active-cities-list');
+        const entries = Object.entries(activeCities);
+        if (entries.length === 0) {
+            listEl.innerHTML = "";
+        } else {
+            listEl.innerHTML = entries.map(([city, count]) =>
+                `<button type="button" class="city-chip" onclick="fillCity('${city.replace(/'/g, "\'")}')">📍 ${city} (${count})</button>`
+            ).join('');
+        }
+    });
+
+    socket.on('night_block', () => {
+        alert("Les rencontres sont ouvertes uniquement en journée, entre 8h00 et 20h00.");
+        showScreen(1);
+    });
+
+    socket.on('charte_required', () => {
+        alert("Veuillez cocher la case confirmant que vous avez 18 ans ou plus et acceptez la charte de bienveillance.");
+        showScreen(1);
+    });
+
+    function fillCity(cityName) {
+        document.getElementById('city').value = cityName;
+    }
 
     function selectDuration(mins, btn) {
         selectedMinutes = mins;
@@ -249,14 +1083,37 @@
     }
 
     function startSearch() {
+        const adultConfirmed = document.getElementById('adult-check').checked;
+        if (!adultConfirmed) {
+            return alert("Veuillez cocher la case confirmant que vous avez 18 ans ou plus et acceptez la charte de bienveillance.");
+        }
+        if (!isDaytime) {
+            return alert("Les rencontres sont disponibles uniquement en journée (8h - 20h).");
+        }
         const city = document.getElementById('city').value.trim();
         const spot = document.getElementById('spot').value.trim();
         if (!city) return alert("Indiquez votre ville ou quartier pour lancer le radar.");
 
+        currentCity = city;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            ctx.resume();
+        } catch (e) {}
+
         showScreen(2);
         document.getElementById('search-status').innerText = `Recherche à ${city} (${selectedMinutes} min)…`;
+        socket.emit('search', { city, spot, duration: selectedMinutes, adultConfirmed });
+    }
 
-        socket.emit('search', { city, spot, duration: selectedMinutes });
+    function shareInvite() {
+        const shareText = `Rendez-vous sur Rencontre Timer à 12h30 ou 17h30 pour une pause de ${selectedMinutes} min autour de ${currentCity} ! Rejoins-moi : ${window.location.href}`;
+        if (navigator.share) {
+            navigator.share({ title: 'Rencontre Timer', text: shareText, url: window.location.href }).catch(() => {});
+        } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(shareText);
+            alert("Message d'invitation copié ! Collez-le sur WhatsApp, Insta ou un groupe local.");
+        }
     }
 
     function cancelSearch() {
@@ -277,7 +1134,7 @@
         banner.style.backgroundColor = data.couleur.hex;
         banner.innerText = `Écran signal : ${data.couleur.nom} (montrez votre téléphone)`;
 
-        document.getElementById('chat-box').innerHTML = `<div style="color:#64748b;"><em>Binôme trouvé ! Utilisez ce mini-chat pour vous retrouver sur place.</em></div>`;
+        document.getElementById('chat-box').innerHTML = `<div style="color:#64748B;"><em>Binôme trouvé ! Utilisez ce mini-chat pour vous retrouver sur place.</em></div>`;
         showScreen(3);
     });
 
@@ -301,14 +1158,25 @@
 
     socket.on('timer_started', ({ endTime }) => {
         showScreen(4);
+        warnedTwoMin = false;
+        document.getElementById('alert-2min').classList.add('hidden');
         clearInterval(timerInterval);
+
         timerInterval = setInterval(() => {
             const remaining = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
             const m = Math.floor(remaining / 60);
             const s = remaining % 60;
             document.getElementById('countdown').innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+
+            if (remaining <= 120 && remaining > 0 && !warnedTwoMin) {
+                warnedTwoMin = true;
+                document.getElementById('alert-2min').classList.remove('hidden');
+                playGentleChime();
+            }
+
             if (remaining <= 0) {
                 clearInterval(timerInterval);
+                playGentleChime();
                 showScreen(5);
             }
         }, 500);
@@ -320,6 +1188,7 @@
 
     socket.on('timer_ended', () => {
         clearInterval(timerInterval);
+        playGentleChime();
         showScreen(5);
     });
 
@@ -339,6 +1208,22 @@
         res.innerText = `Accord mutuel ! Voici le contact de votre binôme : ${partnerContact}`;
     });
 
+    function reportAndBlock() {
+        const confirmReport = confirm("Voulez-vous signaler et bloquer cette personne ? La session sera immédiatement interrompue et vous ne serez plus jamais mis en relation.");
+        if (!confirmReport) return;
+        const reason = prompt("Motif rapide du signalement (facultatif) :") || "Comportement inapproprié";
+        if (currentRoom) {
+            socket.emit('report_block', { roomId: currentRoom, reason });
+        }
+        alert("Signalement enregistré et utilisateur bloqué.");
+        resetApp();
+    }
+
+    socket.on('session_terminated_report', () => {
+        alert("La session a été interrompue par l'autre participant.");
+        resetApp();
+    });
+
     function leaveRoom() {
         if (currentRoom) socket.emit('leave_room', { roomId: currentRoom });
         resetApp();
@@ -352,6 +1237,8 @@
     function resetApp() {
         clearInterval(timerInterval);
         currentRoom = null;
+        warnedTwoMin = false;
+        document.getElementById('alert-2min').classList.add('hidden');
         document.getElementById('contact-form').classList.remove('hidden');
         document.getElementById('contact-result').classList.add('hidden');
         showScreen(1);
