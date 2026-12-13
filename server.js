@@ -11,7 +11,7 @@ app.use(express.static(__dirname));
 let waitingUsers = [];
 const rooms = {};
 const blockedPairs = new Set();
-let totalVisitors = 124;
+let totalVisitors = 0;
 
 const pseudos = ["Renard Bleu", "Ecureuil Curieux", "Hibou Calme", "Loutre Joyeuse", "Chat Sage", "Ours Doux", "Colibri Vif"];
 const motsDePasse = ["Tartine au miel", "Nuage d'ete", "Cafe noisette", "Etoile filante", "Menthe fraiche", "Pomme d'api"];
