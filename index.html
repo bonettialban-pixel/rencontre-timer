@@ -10,7 +10,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script src="/socket.io/socket.io.js"></script>
     <style>
         :root {
             --bg: #F7F5F0;
@@ -420,7 +419,7 @@
     </a>
     <div class="top-pills">
         <span class="pill"><span class="dot-green"></span> <span id="online-count">1 en ligne</span></span>
-        <span class="pill"><span id="visitor-count">124</span> visites</span>
+        <span class="pill"><span id="visitor-count">0</span> visites</span>
         <button type="button" class="pill pill-btn" onclick="toggleSponsors(true)">Partenaires</button>
         <a href="https://ko-fi.com" target="_blank" rel="noopener" class="pill pill-btn pill-coffee">☕ Soutenir</a>
     </div>
@@ -438,8 +437,8 @@
 
         <div class="rdv-banner" id="rdv-banner">
             <div>
-                <div class="rdv-label" id="rdv-label">Prochain RDV sur le site : 12h30</div>
-                <div class="rdv-time" id="rdv-countdown">Chargement...</div>
+                <div class="rdv-label" id="rdv-label">Prochain RDV sur le site : 17h30</div>
+                <div class="rdv-time" id="rdv-countdown">--h --m --s</div>
                 <div style="font-size:11px; color:var(--muted);">Tout le monde se connecte à 12h30 et 17h30</div>
             </div>
             <button type="button" class="btn-cal" onclick="downloadReminder()">🔔 Rappel</button>
@@ -609,7 +608,32 @@
 </div>
 
 <script>
-    const socket = io();
+    function updateMeetupCountdown() {
+        const now = new Date();
+        const paris = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+        const h = paris.getHours(), m = paris.getMinutes(), s = paris.getSeconds();
+        const totalSec = h * 3600 + m * 60 + s;
+        const s1 = 12 * 3600 + 30 * 60;
+        const s2 = 17 * 3600 + 30 * 60;
+        const banner = document.getElementById('rdv-banner');
+        const label = document.getElementById('rdv-label');
+        const cd = document.getElementById('rdv-countdown');
+
+        if ((totalSec >= s1 && totalSec <= s1 + 3600) || (totalSec >= s2 && totalSec <= s2 + 3600)) {
+            banner.classList.add('live');
+            label.innerText = "🟢 RENDEZ-VOUS EN COURS !";
+            cd.innerText = "Connectez-vous maintenant";
+            return;
+        }
+        banner.classList.remove('live');
+        let diff = totalSec < s1 ? (s1 - totalSec) : (totalSec < s2 ? (s2 - totalSec) : (86400 - totalSec + s1));
+        label.innerText = totalSec < s1 ? "Prochain RDV sur le site : 12h30" : (totalSec < s2 ? "Prochain RDV sur le site : 17h30" : "Prochain RDV demain : 12h30");
+        const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = diff % 60;
+        cd.innerText = `Dans ${hh}h ${mm < 10 ? '0' : ''}${mm}m ${ss < 10 ? '0' : ''}${ss}s`;
+    }
+    setInterval(updateMeetupCountdown, 1000);
+    updateMeetupCountdown();
+
     let selectedMinutes = 15;
     let currentRoom = null;
     let myPseudo = "";
@@ -670,32 +694,6 @@
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     }
 
-    function updateMeetupCountdown() {
-        const now = new Date();
-        const paris = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
-        const h = paris.getHours(), m = paris.getMinutes(), s = paris.getSeconds();
-        const totalSec = h * 3600 + m * 60 + s;
-        const s1 = 12 * 3600 + 30 * 60;
-        const s2 = 17 * 3600 + 30 * 60;
-        const banner = document.getElementById('rdv-banner');
-        const label = document.getElementById('rdv-label');
-        const cd = document.getElementById('rdv-countdown');
-
-        if ((totalSec >= s1 && totalSec <= s1 + 3600) || (totalSec >= s2 && totalSec <= s2 + 3600)) {
-            banner.classList.add('live');
-            label.innerText = "🟢 RENDEZ-VOUS EN COURS !";
-            cd.innerText = "Connectez-vous maintenant";
-            return;
-        }
-        banner.classList.remove('live');
-        let diff = totalSec < s1 ? (s1 - totalSec) : (totalSec < s2 ? (s2 - totalSec) : (86400 - totalSec + s1));
-        label.innerText = totalSec < s1 ? "Prochain RDV sur le site : 12h30" : (totalSec < s2 ? "Prochain RDV sur le site : 17h30" : "Prochain RDV demain : 12h30");
-        const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = diff % 60;
-        cd.innerText = `Dans ${hh}h ${mm < 10 ? '0' : ''}${mm}m ${ss < 10 ? '0' : ''}${ss}s`;
-    }
-    setInterval(updateMeetupCountdown, 1000);
-    updateMeetupCountdown();
-
     function downloadReminder() {
         const ics = [
             "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT",
@@ -728,22 +726,83 @@
         document.getElementById('screen-' + num).classList.remove('hidden');
     }
 
-    socket.on('stats', ({ online, visitors, cities }) => {
-        document.getElementById('online-count').innerText = `${online} en ligne`;
-        document.getElementById('visitor-count').innerText = visitors.toLocaleString('fr-FR');
-        const box = document.getElementById('active-cities-box');
-        box.innerHTML = '';
-        Object.entries(cities).forEach(([cityName, count]) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'city-chip';
-            btn.innerText = `📍 ${cityName} (${count})`;
-            btn.onclick = () => { document.getElementById('city').value = cityName; };
-            box.appendChild(btn);
-        });
-    });
+    let socket = null;
+    function initSocket() {
+        if (typeof io === 'undefined') return;
+        socket = io();
 
-    socket.on('error_msg', (msg) => { alert(msg); showScreen(1); });
+        socket.on('stats', ({ online, visitors, cities }) => {
+            document.getElementById('online-count').innerText = `${online} en ligne`;
+            document.getElementById('visitor-count').innerText = visitors.toLocaleString('fr-FR');
+            const box = document.getElementById('active-cities-box');
+            box.innerHTML = '';
+            Object.entries(cities).forEach(([cityName, count]) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'city-chip';
+                btn.innerText = `📍 ${cityName} (${count})`;
+                btn.onclick = () => { document.getElementById('city').value = cityName; };
+                box.appendChild(btn);
+            });
+        });
+
+        socket.on('error_msg', (msg) => { alert(msg); showScreen(1); });
+
+        socket.on('matched', (data) => {
+            currentRoom = data.roomId;
+            myPseudo = data.myPseudo;
+            playChime();
+            document.getElementById('rdv-me').innerText = data.myPseudo;
+            document.getElementById('rdv-partner').innerText = data.partnerPseudo;
+            document.getElementById('rdv-lieu').innerText = `${data.city} — ${data.spot}`;
+            document.getElementById('rdv-mdp').innerText = `« ${data.motDePasse} »`;
+            document.getElementById('rdv-duree').innerText = data.duration;
+            const banner = document.getElementById('color-signal');
+            banner.style.backgroundColor = data.couleur.hex;
+            banner.innerText = `Écran signal : ${data.couleur.nom} (montrez votre téléphone)`;
+            document.getElementById('chat-box').innerHTML = `<div style="color:var(--muted);"><em>Binôme trouvé ! Envoyez un message rapide pour vous retrouver.</em></div>`;
+            showScreen(3);
+        });
+
+        socket.on('chat_msg', ({ sender, text }) => {
+            const box = document.getElementById('chat-box');
+            box.innerHTML += `<div><strong>${sender} :</strong> ${text}</div>`;
+            box.scrollTop = box.scrollHeight;
+        });
+
+        socket.on('timer_started', ({ endTime }) => {
+            showScreen(4);
+            chimePlayed = false;
+            nextIcebreaker();
+            document.getElementById('two-min-alert').classList.add('hidden');
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const remaining = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+                const m = Math.floor(remaining / 60), s = remaining % 60;
+                document.getElementById('countdown').innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+                if (remaining <= 120 && remaining > 0 && !chimePlayed) {
+                    chimePlayed = true;
+                    document.getElementById('two-min-alert').classList.remove('hidden');
+                    playChime();
+                }
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    playChime();
+                    showScreen(5);
+                }
+            }, 500);
+        });
+
+        socket.on('timer_ended', () => { clearInterval(timerInterval); playChime(); showScreen(5); });
+
+        socket.on('mutual_contact', ({ partnerContact }) => {
+            const res = document.getElementById('contact-result');
+            res.classList.remove('hidden');
+            res.innerText = `Accord mutuel ! Contact de votre binôme : ${partnerContact}`;
+        });
+
+        socket.on('partner_left', () => { alert("La rencontre a été interrompue."); resetApp(); });
+    }
 
     function startSearch() {
         const city = document.getElementById('city').value.trim();
@@ -751,12 +810,13 @@
         const acceptedTerms = document.getElementById('terms-check').checked;
         if (!city) return alert("Indiquez votre ville ou quartier pour lancer le radar.");
         if (!acceptedTerms) return alert("Veuillez cocher la case confirmant que vous avez 18 ans et acceptez la charte.");
+        if (!socket) return alert("Connexion au serveur en cours... Réessayez dans 5 secondes.");
         showScreen(2);
         document.getElementById('search-status').innerText = `Recherche à ${city} (${selectedMinutes} min)…`;
         socket.emit('search', { city, spot, duration: selectedMinutes, acceptedTerms });
     }
 
-    function cancelSearch() { socket.emit('cancel_search'); showScreen(1); }
+    function cancelSearch() { if (socket) socket.emit('cancel_search'); showScreen(1); }
 
     function inviteNeighbor() {
         const city = document.getElementById('city').value.trim();
@@ -765,93 +825,39 @@
         else { navigator.clipboard.writeText(text); alert("Message d'invitation copié ! Collez-le sur WhatsApp ou Insta."); }
     }
 
-    socket.on('matched', (data) => {
-        currentRoom = data.roomId;
-        myPseudo = data.myPseudo;
-        playChime();
-        document.getElementById('rdv-me').innerText = data.myPseudo;
-        document.getElementById('rdv-partner').innerText = data.partnerPseudo;
-        document.getElementById('rdv-lieu').innerText = `${data.city} — ${data.spot}`;
-        document.getElementById('rdv-mdp').innerText = `« ${data.motDePasse} »`;
-        document.getElementById('rdv-duree').innerText = data.duration;
-        const banner = document.getElementById('color-signal');
-        banner.style.backgroundColor = data.couleur.hex;
-        banner.innerText = `Écran signal : ${data.couleur.nom} (montrez votre téléphone)`;
-        document.getElementById('chat-box').innerHTML = `<div style="color:var(--muted);"><em>Binôme trouvé ! Envoyez un message rapide pour vous retrouver.</em></div>`;
-        showScreen(3);
-    });
-
     function sendQuick(text) {
-        if (currentRoom) socket.emit('chat_msg', { roomId: currentRoom, sender: myPseudo, text });
+        if (currentRoom && socket) socket.emit('chat_msg', { roomId: currentRoom, sender: myPseudo, text });
     }
 
     function sendChat() {
         const input = document.getElementById('chat-input');
         const text = input.value.trim();
-        if (!text || !currentRoom) return;
+        if (!text || !currentRoom || !socket) return;
         socket.emit('chat_msg', { roomId: currentRoom, sender: myPseudo, text });
         input.value = '';
     }
 
-    socket.on('chat_msg', ({ sender, text }) => {
-        const box = document.getElementById('chat-box');
-        box.innerHTML += `<div><strong>${sender} :</strong> ${text}</div>`;
-        box.scrollTop = box.scrollHeight;
-    });
-
-    function triggerTimer() { if (currentRoom) socket.emit('start_timer', { roomId: currentRoom }); }
-
-    socket.on('timer_started', ({ endTime }) => {
-        showScreen(4);
-        chimePlayed = false;
-        nextIcebreaker();
-        document.getElementById('two-min-alert').classList.add('hidden');
-        clearInterval(timerInterval);
-        timerInterval = setInterval(() => {
-            const remaining = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
-            const m = Math.floor(remaining / 60), s = remaining % 60;
-            document.getElementById('countdown').innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-            if (remaining <= 120 && remaining > 0 && !chimePlayed) {
-                chimePlayed = true;
-                document.getElementById('two-min-alert').classList.remove('hidden');
-                playChime();
-            }
-            if (remaining <= 0) {
-                clearInterval(timerInterval);
-                playChime();
-                showScreen(5);
-            }
-        }, 500);
-    });
-
-    function forceEndTimer() { if (currentRoom) socket.emit('end_timer_now', { roomId: currentRoom }); }
-    socket.on('timer_ended', () => { clearInterval(timerInterval); playChime(); showScreen(5); });
+    function triggerTimer() { if (currentRoom && socket) socket.emit('start_timer', { roomId: currentRoom }); }
+    function forceEndTimer() { if (currentRoom && socket) socket.emit('end_timer_now', { roomId: currentRoom }); }
 
     function sendContact() {
         const contact = document.getElementById('my-contact').value.trim();
         if (!contact) return alert("Entrez un identifiant avant de valider.");
-        socket.emit('share_contact', { roomId: currentRoom, contact });
+        if (socket) socket.emit('share_contact', { roomId: currentRoom, contact });
         document.getElementById('contact-form').classList.add('hidden');
         const res = document.getElementById('contact-result');
         res.classList.remove('hidden');
         res.innerText = "Choix enregistré ! En attente de votre binôme…";
     }
 
-    socket.on('mutual_contact', ({ partnerContact }) => {
-        const res = document.getElementById('contact-result');
-        res.classList.remove('hidden');
-        res.innerText = `Accord mutuel ! Contact de votre binôme : ${partnerContact}`;
-    });
-
     function reportPartner() {
         if (confirm("Signaler et bloquer définitivement cette personne ?")) {
-            if (currentRoom) socket.emit('report_user', { roomId: currentRoom });
+            if (currentRoom && socket) socket.emit('report_user', { roomId: currentRoom });
             resetApp();
         }
     }
 
-    function leaveRoom() { if (currentRoom) socket.emit('leave_room', { roomId: currentRoom }); resetApp(); }
-    socket.on('partner_left', () => { alert("La rencontre a été interrompue."); resetApp(); });
+    function leaveRoom() { if (currentRoom && socket) socket.emit('leave_room', { roomId: currentRoom }); resetApp(); }
 
     function resetApp() {
         clearInterval(timerInterval);
@@ -861,5 +867,6 @@
         showScreen(1);
     }
 </script>
+<script src="/socket.io/socket.io.js" onload="initSocket()"></script>
 </body>
 </html>
