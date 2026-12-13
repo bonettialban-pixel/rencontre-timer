@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rencontre Timer - Prototype</title>
+    <title>Rencontre Timer</title>
+    <script src="/socket.io/socket.io.js"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -28,10 +29,10 @@
         .app-container {
             background: var(--card);
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
             border-radius: 24px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-            padding: 28px 24px;
+            padding: 26px 22px;
             text-align: center;
         }
         .badge {
@@ -42,30 +43,28 @@
             font-weight: 700;
             padding: 6px 12px;
             border-radius: 99px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
-        h1 { font-size: 24px; margin: 0 0 8px; }
-        p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
-        .form-group { text-align: left; margin-bottom: 18px; }
-        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-        select, input {
+        h1 { font-size: 23px; margin: 0 0 8px; }
+        p { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 20px; }
+        .form-group { text-align: left; margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        input {
             width: 100%;
             padding: 12px;
             border: 1px solid #cbd5e1;
             border-radius: 12px;
             font-size: 15px;
-            background: #fff;
         }
         .duration-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .dur-btn {
-            padding: 12px 6px;
+            padding: 10px 6px;
             border: 2px solid #e2e8f0;
             border-radius: 12px;
             background: #fff;
             cursor: pointer;
             font-weight: 600;
             font-size: 14px;
-            transition: all 0.2s;
         }
         .dur-btn.active {
             border-color: var(--primary);
@@ -77,20 +76,19 @@
             background: var(--primary);
             color: white;
             border: none;
-            padding: 15px;
+            padding: 14px;
             border-radius: 14px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 700;
             cursor: pointer;
-            margin-top: 10px;
+            margin-top: 8px;
         }
-        .btn-main:hover { background: var(--primary-dark); }
         .btn-secondary {
             width: 100%;
             background: #e2e8f0;
             color: var(--text);
             border: none;
-            padding: 12px;
+            padding: 11px;
             border-radius: 12px;
             font-size: 14px;
             font-weight: 600;
@@ -99,12 +97,12 @@
         }
         .hidden { display: none; }
         .radar {
-            width: 80px; height: 80px;
+            width: 76px; height: 76px;
             border-radius: 50%;
             background: #dbeafe;
-            margin: 20px auto;
+            margin: 18px auto;
             display: flex; align-items: center; justify-content: center;
-            font-size: 30px;
+            font-size: 28px;
             animation: pulse 1.5s infinite;
         }
         @keyframes pulse {
@@ -114,37 +112,63 @@
         }
         .info-box {
             background: #f1f5f9;
-            padding: 16px;
+            padding: 14px;
             border-radius: 14px;
             text-align: left;
-            margin-bottom: 16px;
-            font-size: 14px;
+            margin-bottom: 14px;
+            font-size: 13.5px;
+            line-height: 1.5;
+        }
+        .color-banner {
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+        .chat-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            height: 110px;
+            overflow-y: auto;
+            padding: 8px;
+            text-align: left;
+            font-size: 13px;
+            background: #f8fafc;
+            margin-bottom: 8px;
+        }
+        .chat-input-row { display: flex; gap: 6px; margin-bottom: 12px; }
+        .chat-input-row input { padding: 9px; font-size: 13px; }
+        .chat-input-row button {
+            background: var(--primary); color: white; border: none;
+            border-radius: 10px; padding: 0 14px; font-weight: 600; cursor: pointer;
         }
         .timer-display {
-            font-size: 48px;
+            font-size: 46px;
             font-weight: 800;
             font-variant-numeric: tabular-nums;
             color: var(--primary);
-            margin: 20px 0;
+            margin: 18px 0;
         }
     </style>
 </head>
 <body>
 
 <div class="app-container">
-    <!-- ÉCRAN 1 : ACCUEIL -->
     <div id="screen-1">
-        <span class="badge">Anonyme · Sans inscription</span>
+        <span class="badge">Anonyme · Temps réel</span>
         <h1>Rencontre Timer</h1>
         <p>Partagez un moment simple près de chez vous. Quand le chrono sonne, chacun est libre.</p>
 
         <div class="form-group">
-            <label>Votre secteur</label>
-            <select id="zone">
-                <option value="Place du Marché (Centre)">Châtillon - Place du Marché</option>
-                <option value="Parc Henri Matisse">Châtillon - Parc Henri Matisse</option>
-                <option value="Métro Châtillon-Montrouge">Métro Châtillon-Montrouge</option>
-            </select>
+            <label>Votre ville ou quartier *</label>
+            <input type="text" id="city" placeholder="Ex : Châtillon, Lyon 3, Bordeaux...">
+        </div>
+
+        <div class="form-group">
+            <label>Lieu public suggéré (facultatif)</label>
+            <input type="text" id="spot" placeholder="Ex : Devant la mairie, Entrée du parc...">
         </div>
 
         <div class="form-group">
@@ -159,51 +183,59 @@
         <button class="btn-main" onclick="startSearch()">Lancer le radar</button>
     </div>
 
-    <!-- ÉCRAN 2 : RECHERCHE -->
     <div id="screen-2" class="hidden">
-        <span class="badge">Votre pseudo : Renard Bleu</span>
-        <h1>Recherche en cours…</h1>
+        <span class="badge">Recherche en direct</span>
+        <h1>Radar actif…</h1>
         <div class="radar">📡</div>
-        <p id="search-text">Recherche d'une personne disponible autour de vous…</p>
-        <button class="btn-secondary" onclick="resetApp()">Annuler</button>
+        <p id="search-status">Recherche d'une personne disponible dans votre secteur…</p>
+        <button class="btn-secondary" onclick="cancelSearch()">Annuler</button>
     </div>
 
-    <!-- ÉCRAN 3 : RENDEZ-VOUS TROUVÉ -->
     <div id="screen-3" class="hidden">
-        <span class="badge" style="background:#dcfce7; color:#15803d;">Binôme trouvé !</span>
-        <h1>Rendez-vous prêt</h1>
+        <div id="color-signal" class="color-banner">Écran signal</div>
         <div class="info-box">
-            <strong>📍 Lieu public :</strong> <span id="rdv-lieu"></span><br><br>
-            <strong>👤 Avec :</strong> Écureuil Curieux (4 rencontres honorées)<br><br>
-            <strong>🔑 Mot de passe :</strong> <em>« Tartine au miel »</em><br><br>
-            <strong>⏱️ Durée prévue :</strong> <span id="rdv-duree"></span> minutes
+            <strong>👤 Binôme :</strong> <span id="rdv-partner"></span> (Vous : <span id="rdv-me"></span>)<br>
+            <strong>📍 Lieu :</strong> <span id="rdv-lieu"></span><br>
+            <strong>🔑 Mot de passe :</strong> <em id="rdv-mdp"></em> · <strong>⏱️ <span id="rdv-duree"></span> min</strong>
         </div>
-        <p style="font-size:12px;">Une fois sur place, lancez le chronomètre ensemble.</p>
-        <button class="btn-main" onclick="startTimer()">Je suis sur place · Lancer le Timer</button>
+
+        <div class="chat-box" id="chat-box"></div>
+        <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Ex : J'arrive dans 3 min, manteau bleu..." onkeypress="if(event.key==='Enter') sendChat()">
+            <button onclick="sendChat()">OK</button>
+        </div>
+
+        <button class="btn-main" onclick="triggerTimer()">Sur place · Lancer le Timer</button>
+        <button class="btn-secondary" onclick="leaveRoom()">Annuler le rendez-vous</button>
     </div>
 
-    <!-- ÉCRAN 4 : TIMER EN COURS -->
     <div id="screen-4" class="hidden">
-        <span class="badge">Rencontre en cours</span>
+        <span class="badge">Chrono synchronisé</span>
         <h1>Profitez du moment</h1>
         <div class="timer-display" id="countdown">15:00</div>
-        <p>À la fin du décompte, vous pourrez choisir librement de partir ou de garder le contact.</p>
-        <button class="btn-secondary" onclick="endTimer()">Simuler la fin du chrono</button>
+        <p>À la fin du décompte, chacun choisit secrètement de rester en contact ou de partir.</p>
+        <button class="btn-secondary" onclick="forceEndTimer()">Terminer maintenant</button>
     </div>
 
-    <!-- ÉCRAN 5 : FIN DU TIMER -->
     <div id="screen-5" class="hidden">
         <span class="badge">Temps écoulé !</span>
         <h1>Merci pour cette pause</h1>
-        <p>Votre contact ne sera partagé que si vous cliquez tous les deux sur « Rester en contact ».</p>
-        <button class="btn-main" style="background: var(--accent);" onclick="keepContact()">🤝 Rester en contact</button>
+        <p>Votre contact ne sera révélé que si vous validez tous les deux.</p>
+        <div id="contact-form">
+            <input type="text" id="my-contact" placeholder="Votre Discord, Insta ou téléphone..." style="margin-bottom:8px;">
+            <button class="btn-main" style="background: var(--accent);" onclick="sendContact()">🤝 Rester en contact</button>
+        </div>
+        <div id="contact-result" class="info-box hidden" style="background:#dcfce7; color:#15803d; font-weight:600;"></div>
         <button class="btn-secondary" onclick="resetApp()">👋 Partir tranquillement</button>
     </div>
 </div>
 
 <script>
+    const socket = io();
     let selectedMinutes = 15;
-    let timerInterval;
+    let currentRoom = null;
+    let myPseudo = "";
+    let timerInterval = null;
 
     function selectDuration(mins, btn) {
         selectedMinutes = mins;
@@ -212,53 +244,116 @@
     }
 
     function showScreen(num) {
-        for (let i = 1; i <= 5; i++) {
-            document.getElementById('screen-' + i).classList.add('hidden');
-        }
+        for (let i = 1; i <= 5; i++) document.getElementById('screen-' + i).classList.add('hidden');
         document.getElementById('screen-' + num).classList.remove('hidden');
     }
 
     function startSearch() {
+        const city = document.getElementById('city').value.trim();
+        const spot = document.getElementById('spot').value.trim();
+        if (!city) return alert("Indiquez votre ville ou quartier pour lancer le radar.");
+
         showScreen(2);
-        setTimeout(() => {
-            document.getElementById('rdv-lieu').innerText = document.getElementById('zone').value;
-            document.getElementById('rdv-duree').innerText = selectedMinutes;
-            showScreen(3);
-        }, 2500);
+        document.getElementById('search-status').innerText = `Recherche à ${city} (${selectedMinutes} min)…`;
+
+        socket.emit('search', { city, spot, duration: selectedMinutes });
     }
 
-    function startTimer() {
+    function cancelSearch() {
+        socket.emit('cancel_search');
+        showScreen(1);
+    }
+
+    socket.on('matched', (data) => {
+        currentRoom = data.roomId;
+        myPseudo = data.myPseudo;
+        document.getElementById('rdv-me').innerText = data.myPseudo;
+        document.getElementById('rdv-partner').innerText = data.partnerPseudo;
+        document.getElementById('rdv-lieu').innerText = `${data.city} — ${data.spot}`;
+        document.getElementById('rdv-mdp').innerText = `« ${data.motDePasse} »`;
+        document.getElementById('rdv-duree').innerText = data.duration;
+
+        const banner = document.getElementById('color-signal');
+        banner.style.backgroundColor = data.couleur.hex;
+        banner.innerText = `Écran signal : ${data.couleur.nom} (montrez votre téléphone)`;
+
+        document.getElementById('chat-box').innerHTML = `<div style="color:#64748b;"><em>Binôme trouvé ! Utilisez ce mini-chat pour vous retrouver sur place.</em></div>`;
+        showScreen(3);
+    });
+
+    function sendChat() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text || !currentRoom) return;
+        socket.emit('chat_msg', { roomId: currentRoom, sender: myPseudo, text });
+        input.value = '';
+    }
+
+    socket.on('chat_msg', ({ sender, text }) => {
+        const box = document.getElementById('chat-box');
+        box.innerHTML += `<div><strong>${sender} :</strong> ${text}</div>`;
+        box.scrollTop = box.scrollHeight;
+    });
+
+    function triggerTimer() {
+        if (currentRoom) socket.emit('start_timer', { roomId: currentRoom });
+    }
+
+    socket.on('timer_started', ({ endTime }) => {
         showScreen(4);
-        let seconds = selectedMinutes * 60;
-        updateDisplay(seconds);
+        clearInterval(timerInterval);
         timerInterval = setInterval(() => {
-            seconds--;
-            updateDisplay(seconds);
-            if (seconds <= 0) {
-                endTimer();
+            const remaining = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+            const m = Math.floor(remaining / 60);
+            const s = remaining % 60;
+            document.getElementById('countdown').innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            if (remaining <= 0) {
+                clearInterval(timerInterval);
+                showScreen(5);
             }
-        }, 1000);
+        }, 500);
+    });
+
+    function forceEndTimer() {
+        if (currentRoom) socket.emit('end_timer_now', { roomId: currentRoom });
     }
 
-    function updateDisplay(sec) {
-        let m = Math.floor(sec / 60);
-        let s = sec % 60;
-        document.getElementById('countdown').innerText = 
-            (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-    }
-
-    function endTimer() {
+    socket.on('timer_ended', () => {
         clearInterval(timerInterval);
         showScreen(5);
+    });
+
+    function sendContact() {
+        const contact = document.getElementById('my-contact').value.trim();
+        if (!contact) return alert("Entrez un identifiant (Discord, Insta, numéro...) avant de valider.");
+        socket.emit('share_contact', { roomId: currentRoom, contact });
+        document.getElementById('contact-form').classList.add('hidden');
+        const res = document.getElementById('contact-result');
+        res.classList.remove('hidden');
+        res.innerText = "Choix enregistré ! En attente de la validation de votre binôme…";
     }
 
-    function keepContact() {
-        alert("Accord mutuel validé ! Voici le Discord d'Écureuil Curieux : Ecureuil#4821");
+    socket.on('mutual_contact', ({ partnerContact }) => {
+        const res = document.getElementById('contact-result');
+        res.classList.remove('hidden');
+        res.innerText = `Accord mutuel ! Voici le contact de votre binôme : ${partnerContact}`;
+    });
+
+    function leaveRoom() {
+        if (currentRoom) socket.emit('leave_room', { roomId: currentRoom });
         resetApp();
     }
 
+    socket.on('partner_left', () => {
+        alert("L'autre personne a quitté la session.");
+        resetApp();
+    });
+
     function resetApp() {
         clearInterval(timerInterval);
+        currentRoom = null;
+        document.getElementById('contact-form').classList.remove('hidden');
+        document.getElementById('contact-result').classList.add('hidden');
         showScreen(1);
     }
 </script>
